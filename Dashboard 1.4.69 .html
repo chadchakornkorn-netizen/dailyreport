@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Factory Operations Dashboard — 3 เมษายน 2569</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1" integrity="sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ" crossorigin="anonymous"></script>
+<style>
+:root {
+  --navy: #1a2744;
+  --navy2: #243557;
+  --orange: #e05c2a;
+  --bg: #f0f2f5;
+  --card: #ffffff;
+  --text: #1a2744;
+  --text2: #5a6a80;
+  --red: #c0392b;
+  --red-bg: #fdedec;
+  --red-border: #e74c3c;
+  --amber: #d68910;
+  --amber-bg: #fef9e7;
+  --green: #1e8449;
+  --green-bg: #eafaf1;
+  --blue: #1a5276;
+  --blue-bg: #ebf5fb;
+  --gap: 14px;
+  --r: 10px;
+  --shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family: 'Segoe UI', -apple-system, Tahoma, Arial, sans-serif; background:var(--bg); color:var(--text); font-size:14px; }
+
+/* HEADER */
+.hdr { background: var(--navy); padding:16px 24px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; }
+.hdr-left h1 { color:#fff; font-size:18px; font-weight:700; letter-spacing:.3px; }
+.hdr-left p { color:#8ba8d4; font-size:12px; margin-top:2px; }
+.hdr-right { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.badge { background:rgba(255,255,255,0.12); border:1px solid rgba(255,255,255,0.2); color:#fff; padding:4px 10px; border-radius:20px; font-size:11px; }
+.badge.red { background:rgba(192,57,43,0.3); border-color:#e74c3c; color:#ff8a80; }
+.badge.amber { background:rgba(214,137,16,0.3); border-color:#f39c12; color:#ffca28; }
+.badge.green { background:rgba(30,132,73,0.3); border-color:#27ae60; color:#69f0ae; }
+
+/* TABS */
+.tabs { background:var(--navy2); display:flex; overflow-x:auto; padding:0 20px; gap:2px; }
+.tab { padding:12px 18px; color:rgba(255,255,255,0.6); cursor:pointer; font-size:13px; font-weight:500; border-bottom:3px solid transparent; white-space:nowrap; transition:all .2s; }
+.tab:hover { color:rgba(255,255,255,0.9); }
+.tab.active { color:#fff; border-bottom-color:var(--orange); }
+
+/* CONTENT */
+.content { padding:var(--gap); max-width:1440px; margin:0 auto; }
+.page { display:none; }
+.page.active { display:block; }
+
+/* KPI ROW */
+.kpi-row { display:grid; grid-template-columns:repeat(auto-fill,minmax(175px,1fr)); gap:var(--gap); margin-bottom:var(--gap); }
+.kpi { background:var(--card); border-radius:var(--r); padding:16px 18px; box-shadow:var(--shadow); border-left:4px solid #ccc; position:relative; overflow:hidden; }
+.kpi.red { border-left-color:var(--red); }
+.kpi.amber { border-left-color:var(--amber); }
+.kpi.green { border-left-color:var(--green); }
+.kpi-label { font-size:11px; color:var(--text2); text-transform:uppercase; letter-spacing:.5px; margin-bottom:6px; }
+.kpi-val { font-size:28px; font-weight:800; line-height:1; }
+.kpi.red .kpi-val { color:var(--red); }
+.kpi.amber .kpi-val { color:var(--amber); }
+.kpi.green .kpi-val { color:var(--green); }
+.kpi-sub { font-size:11px; color:var(--text2); margin-top:5px; }
+.kpi-icon { position:absolute; right:14px; top:50%; transform:translateY(-50%); font-size:32px; opacity:.12; }
+
+/* CARDS */
+.card { background:var(--card); border-radius:var(--r); padding:18px 20px; box-shadow:var(--shadow); margin-bottom:var(--gap); }
+.card-title { font-size:13px; font-weight:700; color:var(--navy); margin-bottom:14px; display:flex; align-items:center; gap:7px; }
+.card-title span { background:var(--navy); color:#fff; padding:2px 8px; border-radius:4px; font-size:11px; }
+
+/* GRID */
+.grid2 { display:grid; grid-template-columns:1fr 1fr; gap:var(--gap); margin-bottom:var(--gap); }
+.grid3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:var(--gap); margin-bottom:var(--gap); }
+.grid-65 { display:grid; grid-template-columns:2fr 1fr; gap:var(--gap); margin-bottom:var(--gap); }
+@media(max-width:900px) { .grid2,.grid3,.grid-65 { grid-template-columns:1fr; } }
+
+/* CHARTS */
+.chart-wrap { position:relative; }
+canvas { max-height:280px !important; }
+
+/* TABLES */
+.tbl-wrap { overflow-x:auto; }
+table { width:100%; border-collapse:collapse; font-size:12.5px; }
+thead th { text-align:left; padding:9px 10px; border-bottom:2px solid #e9ecef; color:var(--text2); font-weight:600; font-size:11px; text-transform:uppercase; letter-spacing:.4px; cursor:pointer; white-space:nowrap; user-select:none; }
+thead th:hover { color:var(--text); background:#f8f9fa; }
+tbody td { padding:9px 10px; border-bottom:1px solid #f0f0f0; vertical-align:middle; }
+tbody tr:last-child td { border-bottom:none; }
+tbody tr:hover { background:#fafbfc; }
+
+/* STATUS PILLS */
+.pill { display:inline-block; padding:2px 8px; border-radius:10px; font-size:11px; font-weight:600; }
+.pill.red { background:var(--red-bg); color:var(--red); }
+.pill.amber { background:var(--amber-bg); color:var(--amber); }
+.pill.green { background:var(--green-bg); color:var(--green); }
+.pill.blue { background:var(--blue-bg); color:var(--blue); }
+
+/* ALERT BOX */
+.alert { border-radius:var(--r); padding:12px 16px; margin-bottom:var(--gap); display:flex; gap:10px; align-items:flex-start; font-size:13px; }
+.alert.red { background:var(--red-bg); border:1px solid #e74c3c; color:var(--red); }
+.alert.amber { background:var(--amber-bg); border:1px solid #f39c12; color:var(--amber); }
+.alert-icon { font-size:18px; flex-shrink:0; }
+
+/* PROGRESS BAR */
+.prog-wrap { display:flex; align-items:center; gap:8px; }
+.prog-bar { flex:1; height:8px; background:#e9ecef; border-radius:4px; overflow:hidden; }
+.prog-fill { height:100%; border-radius:4px; transition:width .4s; }
+.prog-fill.red { background:var(--red); }
+.prog-fill.amber { background:var(--amber); }
+.prog-fill.green { background:var(--green); }
+.prog-label { font-size:12px; font-weight:700; min-width:38px; text-align:right; }
+
+/* TARGET LINE */
+.target-note { font-size:11px; color:var(--text2); margin-top:4px; }
+
+/* GHPS TIMELINE */
+.timeline { list-style:none; }
+.tl-item { display:flex; gap:14px; margin-bottom:12px; }
+.tl-dot { width:14px; height:14px; border-radius:50%; flex-shrink:0; margin-top:3px; }
+.tl-dot.done { background:var(--green); }
+.tl-dot.urgent { background:var(--red); animation: pulse 1.5s infinite; }
+.tl-dot.plan { background:#cdd6e4; }
+@keyframes pulse { 0%,100%{box-shadow:0 0 0 0 rgba(192,57,43,.5)} 50%{box-shadow:0 0 0 6px rgba(192,57,43,0)} }
+.tl-body { flex:1; }
+.tl-date { font-size:11px; color:var(--text2); font-weight:600; }
+.tl-title { font-size:13px; color:var(--text); font-weight:600; }
+.tl-dept { font-size:11px; color:var(--text2); }
+
+/* FG STOCK */
+.stock-bar-wrap { display:flex; align-items:center; gap:6px; }
+.stock-bar { flex:1; height:10px; background:#e9ecef; border-radius:5px; overflow:hidden; position:relative; }
+.stock-fill { height:100%; border-radius:5px; }
+.deficit-text { color:var(--red); font-weight:700; font-size:12px; }
+.surplus-text { color:var(--green); font-weight:700; font-size:12px; }
+
+/* COMPLIANCE GRID */
+.comp-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; }
+.comp-card { border-radius:8px; padding:12px 14px; text-align:center; border:1px solid #e9ecef; }
+.comp-card.red { background:var(--red-bg); border-color:var(--red); }
+.comp-card.amber { background:var(--amber-bg); border-color:#f39c12; }
+.comp-card.green { background:var(--green-bg); border-color:var(--green); }
+.comp-dept { font-size:11px; font-weight:700; color:var(--text); }
+.comp-owner { font-size:10px; color:var(--text2); margin-top:2px; }
+.comp-status { font-size:12px; font-weight:700; margin-top:6px; }
+.comp-card.red .comp-status { color:var(--red); }
+.comp-card.amber .comp-status { color:var(--amber); }
+.comp-card.green .comp-status { color:var(--green); }
+
+/* FOOTER */
+.footer { text-align:center; padding:16px; color:var(--text2); font-size:11px; margin-top:8px; }
+
+/* ACTION ITEMS */
+.action-list { list-style:none; }
+.action-item { display:flex; gap:12px; padding:10px 12px; border-radius:8px; margin-bottom:8px; align-items:flex-start; border:1px solid #e9ecef; }
+.action-item:hover { background:#f8f9fa; }
+.ai-no { background:var(--navy); color:#fff; width:24px; height:24px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; flex-shrink:0; margin-top:1px; }
+.ai-no.urgent { background:var(--red); }
+.ai-body { flex:1; }
+.ai-title { font-size:13px; font-weight:600; color:var(--text); }
+.ai-meta { display:flex; gap:8px; margin-top:4px; flex-wrap:wrap; }
+.ai-dept { font-size:10px; background:var(--navy); color:#fff; padding:1px 6px; border-radius:3px; }
+.ai-owner { font-size:10px; color:var(--text2); }
+.ai-due { font-size:10px; font-weight:700; }
+.ai-due.urgent { color:var(--red); }
+.ai-due.normal { color:var(--blue); }
+
+/* SECTION DIVIDER */
+.sec-label { font-size:12px; font-weight:700; color:var(--text2); text-transform:uppercase; letter-spacing:.5px; margin-bottom:10px; margin-top:4px; padding-bottom:6px; border-bottom:1px solid #e9ecef; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="hdr">
+  <div class="hdr-left">
+    <h1>🏭 Factory Operations Dashboard</h1>
+    <p>ข้อมูล ณ วันที่ 1–2 เมษายน 2569 &nbsp;|&nbsp; Production · Maintenance · QA · FG Stock</p>
+  </div>
+  <div class="hdr-right">
+    <span class="badge red">⚠ BD Pending: 7 รายการ</span>
+    <span class="badge red">CAP HC: 58%</span>
+    <span class="badge amber">FG ขาด: 8 SKU</span>
+    <span class="badge red">On-site Audit: 10 เม.ย.</span>
+    <span class="badge">อัปเดต: 3 เม.ย. 2569</span>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <div class="tab active" onclick="showPage('overview')">📊 ภาพรวม</div>
+  <div class="tab" onclick="showPage('production')">⚙️ การผลิต</div>
+  <div class="tab" onclick="showPage('maintenance')">🔧 ซ่อมบำรุง (MT)</div>
+  <div class="tab" onclick="showPage('fg-stock')">📦 สต็อก FG</div>
+  <div class="tab" onclick="showPage('quality')">✅ QA / Cold Chain</div>
+  <div class="tab" onclick="showPage('ghps')">📋 GHPs Audit</div>
+  <div class="tab" onclick="showPage('actions')">🎯 Action Items</div>
+</div>
+
+<div class="content">
+
+<!-- ================================================ -->
+<!-- PAGE: OVERVIEW -->
+<!-- ================================================ -->
+<div class="page active" id="p-overview">
+
+  <div class="kpi-row">
+    <div class="kpi red">
+      <div class="kpi-icon">💥</div>
+      <div class="kpi-label">Breakdown / เดือน</div>
+      <div class="kpi-val">11</div>
+      <div class="kpi-sub">Downtime 450 นาที / MTTR 56 นาที</div>
+    </div>
+    <div class="kpi red">
+      <div class="kpi-icon">🔧</div>
+      <div class="kpi-label">%PM Progress</div>
+      <div class="kpi-val">2%</div>
+      <div class="kpi-sub">เป้า 100% / ทำได้ 1/51 เครื่อง</div>
+    </div>
+    <div class="kpi red">
+      <div class="kpi-icon">📉</div>
+      <div class="kpi-label">HC Zone %CAP</div>
+      <div class="kpi-val">58%</div>
+      <div class="kpi-sub">สินค้าบรรจุถ้วย 7-11 (เป้า >90%)</div>
+    </div>
+    <div class="kpi amber">
+      <div class="kpi-icon">📦</div>
+      <div class="kpi-label">FG ขาดสต็อก</div>
+      <div class="kpi-val">8 SKU</div>
+      <div class="kpi-sub">ข้าวโพดมะพร้าวขาดสูงสุด 10,561 ถ้วย</div>
+    </div>
+    <div class="kpi red">
+      <div class="kpi-icon">🌡</div>
+      <div class="kpi-label">Cold Chain Alert</div>
+      <div class="kpi-val">3 จุด</div>
+      <div class="kpi-sub">อุณหภูมิสูงผิดปกติ 3 วันต่อเนื่อง</div>
+    </div>
+    <div class="kpi amber">
+      <div class="kpi-icon">📋</div>
+      <div class="kpi-label">Daily Report KPI</div>
+      <div class="kpi-val">5 ฝ่าย</div>
+      <div class="kpi-sub">ส่งไม่ครบ / ไม่ถูกต้อง</div>
+    </div>
+  </div>
+
+  <div class="alert red">
+    <span class="alert-icon">🚨</span>
+    <div><strong>ด่วน — On-site Audit GHPs</strong> วันที่ 10 เมษายน 2569 (อีก 7 วัน) · หน่วยงานที่ต้องเตรียม: ฝ่ายผลิต, Store, MT, QA, QC</div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="card-title">สถานะ %CAP รายโซน</div>
+      <div class="chart-wrap"><canvas id="cap-overview-chart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">สต็อก FG vs ยอดสั่ง (Top 8 SKU)</div>
+      <div class="chart-wrap"><canvas id="fg-overview-chart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="card-title">%Efficiency เครื่องบรรจุ (HC Zone)</div>
+      <div class="chart-wrap"><canvas id="eff-overview-chart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">ยอดผลิตรายวัน — เดือนมีนาคม 2569 (ถ้วย)</div>
+      <div class="chart-wrap"><canvas id="daily-prod-chart"></canvas></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ================================================ -->
+<!-- PAGE: PRODUCTION -->
+<!-- ================================================ -->
+<div class="page" id="p-production">
+  <div class="kpi-row">
+    <div class="kpi red"><div class="kpi-icon">📉</div><div class="kpi-label">HC CAP ต่ำสุด</div><div class="kpi-val">58%</div><div class="kpi-sub">บรรจุถ้วย 7-11 (เป้า >90%)</div></div>
+    <div class="kpi red"><div class="kpi-icon">⚙️</div><div class="kpi-label">Eff. ต่ำสุด</div><div class="kpi-val">74.65%</div><div class="kpi-sub">เครื่องบรรจุ 2 (เป้า >90%)</div></div>
+    <div class="kpi amber"><div class="kpi-icon">🌽</div><div class="kpi-label">Yield ต่ำสุด</div><div class="kpi-val">92%</div><div class="kpi-sub">แห้วหัว + แห้วหิน (เป้า >98%)</div></div>
+    <div class="kpi red"><div class="kpi-icon">⏰</div><div class="kpi-label">OT เกินแผน</div><div class="kpi-val">+9 ชม.</div><div class="kpi-sub">3 จุดงาน LC+HC รวม</div></div>
+    <div class="kpi amber"><div class="kpi-icon">👥</div><div class="kpi-label">กำลังคนน้อย</div><div class="kpi-val">LC เตรียม</div><div class="kpi-sub">OT เกิน 4 ชม./คน</div></div>
+  </div>
+
+  <div class="alert amber">
+    <span class="alert-icon">⚠️</span>
+    <div><strong>ประชุมวันอังคาร 7 เม.ย.:</strong> 1) รายละเอียด BD LC+HC ครบทุกเครื่อง &nbsp;2) กำลังคน LC Zone &nbsp;3) CAP การผลิต</div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="card-title">%CAP รายสินค้า — LC Zone <span>เป้า >90%</span></div>
+      <div class="chart-wrap"><canvas id="cap-lc-chart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">%CAP รายสินค้า — HC Zone <span>เป้า >90%</span></div>
+      <div class="chart-wrap"><canvas id="cap-hc-chart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="card-title">%Yield วัตถุดิบ LC Zone <span>เป้า >98%</span></div>
+      <div class="chart-wrap"><canvas id="yield-chart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">OT เกินแผน (ชั่วโมง)</div>
+      <div class="chart-wrap"><canvas id="ot-chart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">ตารางสรุปการผลิต 01/04/2026</div>
+    <div class="tbl-wrap">
+      <table id="prod-table">
+        <thead><tr>
+          <th>โซน</th><th>หัวข้อ</th><th>รายการ</th><th>เป้าหมาย</th><th>ผลลัพธ์</th><th>ส่วนต่าง</th><th>สถานะ</th><th>หมายเหตุ</th>
+        </tr></thead>
+        <tbody id="prod-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ================================================ -->
+<!-- PAGE: MAINTENANCE -->
+<!-- ================================================ -->
+<div class="page" id="p-maintenance">
+  <div class="kpi-row">
+    <div class="kpi red"><div class="kpi-icon">💥</div><div class="kpi-label">Breakdown/เดือน</div><div class="kpi-val">11</div><div class="kpi-sub">ครั้ง</div></div>
+    <div class="kpi red"><div class="kpi-icon">⏱</div><div class="kpi-label">Downtime/เดือน</div><div class="kpi-val">450</div><div class="kpi-sub">นาที</div></div>
+    <div class="kpi amber"><div class="kpi-icon">📊</div><div class="kpi-label">MTTR เฉลี่ย</div><div class="kpi-val">56.3</div><div class="kpi-sub">นาที/ครั้ง</div></div>
+    <div class="kpi red"><div class="kpi-icon">🔩</div><div class="kpi-label">%PM Progress</div><div class="kpi-val">2.0%</div><div class="kpi-sub">ทำได้ 1/51 เครื่อง</div></div>
+    <div class="kpi amber"><div class="kpi-icon">📝</div><div class="kpi-label">ใบซ่อมค้าง</div><div class="kpi-val">8 ใบ</div><div class="kpi-sub">จากทั้งหมด 19 ใบ</div></div>
+    <div class="kpi red"><div class="kpi-icon">🕐</div><div class="kpi-label">Down วันนี้</div><div class="kpi-val">166</div><div class="kpi-sub">นาที / 3 ครั้ง</div></div>
+  </div>
+
+  <div class="alert red">
+    <span class="alert-icon">🚨</span>
+    <div><strong>PM เพียง 2.0%!</strong> จำเป็นต้องเร่งทำ PM เชิงป้องกัน (Preventive Maintenance) ลดการ Breakdown ระหว่างการบรรจุ — เป้าหมาย: ≥50% ภายใน 1 สัปดาห์</div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="card-title">สัดส่วนใบแจ้งซ่อม</div>
+      <div class="chart-wrap"><canvas id="repair-doughnut"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Downtime รายวัน (01/04/2026)</div>
+      <div class="chart-wrap"><canvas id="downtime-chart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">รายการซ่อมที่ค้างอยู่ <span id="pending-count"></span></div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>โซน</th><th>เครื่องจักร / ปัญหา</th><th>ผลกระทบ</th><th>สถานะ</th><th>ดำเนินการ</th></tr></thead>
+        <tbody id="pending-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">รายละเอียดใบแจ้งซ่อม 01/04/2026</div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>เลขใบซ่อม</th><th>เครื่องจักร</th><th>พื้นที่</th><th>อาการ</th><th>สถานะ</th><th>Down (นาที)</th></tr></thead>
+        <tbody id="repair-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ================================================ -->
+<!-- PAGE: FG STOCK -->
+<!-- ================================================ -->
+<div class="page" id="p-fg-stock">
+  <div class="kpi-row">
+    <div class="kpi red"><div class="kpi-icon">📦</div><div class="kpi-label">SKU ที่ขาดสต็อก</div><div class="kpi-val">8 SKU</div><div class="kpi-sub">จาก 12 SKU ทั้งหมด</div></div>
+    <div class="kpi red"><div class="kpi-icon">🌽</div><div class="kpi-label">ขาดสูงสุด</div><div class="kpi-val">10,561</div><div class="kpi-sub">ถ้วย — ข้าวโพดมะพร้าวอ่อน</div></div>
+    <div class="kpi red"><div class="kpi-icon">💰</div><div class="kpi-label">ขาดรวม</div><div class="kpi-val">36,223</div><div class="kpi-sub">ถ้วย (ทุก SKU รวม)</div></div>
+    <div class="kpi amber"><div class="kpi-icon">🚛</div><div class="kpi-label">Window Time ด่วน</div><div class="kpi-val">3 SKU</div><div class="kpi-sub">ต้องผลิตทัน 19:00-23:00 น.</div></div>
+    <div class="kpi green"><div class="kpi-icon">✅</div><div class="kpi-label">SKU ที่พอแล้ว</div><div class="kpi-val">2 SKU</div><div class="kpi-sub">วุ้นเปิดน้ำตาล + ลูกชุบเปิด</div></div>
+  </div>
+
+  <div class="alert red">
+    <span class="alert-icon">⚠️</span>
+    <div><strong>ข้าวโพดมะพร้าวอ่อน: ขาด 10,561 ถ้วย</strong> → Window Time 23:00 น. | ลูกชุบมะละกอ → 19:00 น. | ทับหิมกรอบ → 20:30 น.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">FG คงเหลือ vs ยอดสั่ง CDC (ถ้วย) <span>ข้อมูล 02/04/2569 เวลา 18:00 น.</span></div>
+    <div class="chart-wrap"><canvas id="fg-bar-chart" style="max-height:320px !important;"></canvas></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">ตารางสถานะสต็อก FG ทั้งหมด</div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr>
+          <th>#</th><th>รายการสินค้า</th><th>FG คงเหลือ</th><th>ยอดสั่ง CDC</th><th>ยอดผลิตเพิ่ม</th><th>%ครอบคลุม</th><th>Make to</th><th>สถานะ</th>
+        </tr></thead>
+        <tbody id="fg-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ================================================ -->
+<!-- PAGE: QUALITY -->
+<!-- ================================================ -->
+<div class="page" id="p-quality">
+  <div class="kpi-row">
+    <div class="kpi red"><div class="kpi-icon">🌡</div><div class="kpi-label">Cold Room Alert</div><div class="kpi-val">3 จุด</div><div class="kpi-sub">อุณหภูมิสูงผิดปกติ</div></div>
+    <div class="kpi red"><div class="kpi-icon">⚠️</div><div class="kpi-label">Foreign Body</div><div class="kpi-val">2 เคส</div><div class="kpi-sub">ข้อร้องเรียนลูกค้า</div></div>
+    <div class="kpi amber"><div class="kpi-icon">📋</div><div class="kpi-label">รายงาน QA</div><div class="kpi-val">ไม่ครบ</div><div class="kpi-sub">ข้อ 3 และ 5.1 ยังขาด</div></div>
+    <div class="kpi green"><div class="kpi-icon">✅</div><div class="kpi-label">HALAL/อย./GHP</div><div class="kpi-val">ปกติ</div><div class="kpi-sub">ระบบคุณภาพ 100%</div></div>
+  </div>
+
+  <div class="alert red">
+    <span class="alert-icon">🚨</span>
+    <div><strong>คุณสุภาวดี (QA):</strong> อ.วิทย์ขอให้ส่งรายงาน QA ที่สมบูรณ์ — ข้อ 3 (รายละเอียดดำเนินการ+ผลลัพธ์) และ ข้อ 5.1 (เป้าหมาย+ผลลัพธ์) <strong>วันนี้ 3/4/69</strong></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="card-title">🌡️ ปัญหาอุณหภูมิห้องเย็น — สัปดาห์ที่ผ่านมา</div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>ห้อง</th><th>อุณหภูมิที่พบ</th><th>ช่วงเวลา</th><th>จำนวนวัน</th><th>สถานะ</th></tr></thead>
+          <tbody>
+            <tr><td>ห้องเย็น PD1</td><td class="deficit-text">8–9°C (สูงเกินมาตรฐาน)</td><td>18:00–19:00 น.</td><td style="text-align:center"><strong>3 วัน</strong></td><td><span class="pill red">แจ้ง MT แล้ว</span></td></tr>
+            <tr><td>ห้องเตรียมสินค้า</td><td class="deficit-text">8–9°C + น้ำแข็งแอร์</td><td>14:00–16:00 น.</td><td style="text-align:center"><strong>3 วัน</strong></td><td><span class="pill red">แจ้ง MT แล้ว</span></td></tr>
+            <tr><td>ห้องเตรียมโหลด</td><td class="deficit-text">13–14°C (สูงมาก)</td><td>00:30–02:30 น.</td><td style="text-align:center">1 วัน</td><td><span class="pill amber">รอแก้ไข</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div style="margin-top:12px;">
+        <div class="card-title" style="margin-bottom:10px;">Next Step: PM ระบบ Cold Chain</div>
+        <div id="cold-chains"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">📋 ข้อร้องเรียนลูกค้า / Foreign Body</div>
+      <div id="complaints-list"></div>
+      <div style="margin-top:16px;">
+        <div class="card-title" style="margin-bottom:10px;">สถานะงาน QA (1/04/2569)</div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>รายการ</th><th>เป้าหมาย</th><th>สถานะ</th></tr></thead>
+            <tbody>
+              <tr><td>ระบบคุณภาพ HALAL/อย./GHP</td><td>100%</td><td><span class="pill green">ดำเนินการ</span></td></tr>
+              <tr><td>งานมาตรฐาน Spec สินค้า/PKG</td><td>ไม่มีประเด็น</td><td><span class="pill green">ปกติ</span></td></tr>
+              <tr><td>ติดตาม CAR / IQA ลูกค้า</td><td>ปิดตามกำหนด</td><td><span class="pill amber">กำลังติดตาม</span></td></tr>
+              <tr><td>Cold Chain Monitor</td><td>อุณหภูมิตามกำหนด</td><td><span class="pill red">พบความผิดปกติ</span></td></tr>
+              <tr><td>ป้องกัน Foreign Body</td><td>ไม่พบ</td><td><span class="pill red">พบเคส</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================================================ -->
+<!-- PAGE: GHPs -->
+<!-- ================================================ -->
+<div class="page" id="p-ghps">
+  <div class="kpi-row">
+    <div class="kpi red"><div class="kpi-icon">📅</div><div class="kpi-label">On-site Audit</div><div class="kpi-val">7 วัน</div><div class="kpi-sub">10 เม.ย. 2569 (09:00–16:00)</div></div>
+    <div class="kpi amber"><div class="kpi-icon">📄</div><div class="kpi-label">HACCP Review</div><div class="kpi-val">21 วัน</div><div class="kpi-sub">24 เม.ย. 2569</div></div>
+    <div class="kpi amber"><div class="kpi-icon">👥</div><div class="kpi-label">อบรมที่เหลือ</div><div class="kpi-val">7 ครั้ง</div><div class="kpi-sub">จาก 8 ครั้งทั้งหมด</div></div>
+    <div class="kpi red"><div class="kpi-icon">📝</div><div class="kpi-label">HR ยื่นรายชื่อ</div><div class="kpi-val">ด่วน</div><div class="kpi-sub">ล่วงหน้า 45 วัน</div></div>
+  </div>
+
+  <div class="alert red">
+    <span class="alert-icon">🚨</span>
+    <div><strong>ด่วนที่สุด:</strong> On-site Audit ครั้งที่ 2 วันที่ 10 เม.ย. อีก <strong>7 วัน</strong> · ฝ่ายที่ต้องเตรียมรับการตรวจ: ผลิต · Store · MT · QA · QC · ต้องเตรียม Set Computer + Zoom ทุกครั้ง</div>
+  </div>
+
+  <div class="grid-65">
+    <div class="card">
+      <div class="card-title">ตารางการรับคำปรึกษา GHPs ปี 2569 (8 ครั้ง)</div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>ครั้ง</th><th>วันที่</th><th>หัวข้อ</th><th>หน่วยงาน</th><th>สถานะ</th></tr></thead>
+          <tbody id="ghps-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Timeline GHPs</div>
+      <ul class="timeline" id="ghps-timeline"></ul>
+      <div style="margin-top:16px;">
+        <div class="sec-label">หมายเหตุสำคัญ</div>
+        <div style="font-size:12.5px; line-height:1.8; color:var(--text2);">
+          🔴 HR ต้องยื่นรายชื่อผู้เข้าอบรม GHPs/HACCP ให้กรมพัฒนาฝีมือแรงงาน <strong>ล่วงหน้า 45 วัน</strong><br>
+          🟡 เตรียมที่นั่ง + Set Computer + Zoom ทุกครั้ง (ยกเว้น 24/4/69)<br>
+          🟡 หลังปรึกษาทุกครั้ง: รายงานความคืบหน้า Update <strong>ทุกสัปดาห์</strong><br>
+          📋 QA รายงานผลการ Consult ต่อผู้บริหารทุกครั้ง
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================================================ -->
+<!-- PAGE: ACTIONS -->
+<!-- ================================================ -->
+<div class="page" id="p-actions">
+  <div class="alert amber">
+    <span class="alert-icon">📌</span>
+    <div>Action Items ทั้งหมดจากการวิเคราะห์รายงาน 1–2 เมษายน 2569 · ผู้บริหารรับทราบและกำหนดผู้รับผิดชอบ</div>
+  </div>
+
+  <div class="grid2">
+    <div>
+      <div class="sec-label">🔴 ด่วนสุด — ต้องดำเนินการทันที</div>
+      <ul class="action-list" id="actions-urgent"></ul>
+    </div>
+    <div>
+      <div class="sec-label">🟡 ต้องดำเนินการภายใน 1 สัปดาห์</div>
+      <ul class="action-list" id="actions-normal"></ul>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">สรุป Action Items รายฝ่าย</div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>#</th><th>ฝ่าย</th><th>Action</th><th>ผู้รับผิดชอบ</th><th>กำหนด</th><th>ระดับความเร่งด่วน</th></tr></thead>
+        <tbody id="actions-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<div class="footer">Factory Operations Dashboard · ข้อมูล ณ 1–2 เมษายน 2569 · สร้างโดย Claude (Cowork Mode)</div>
+</div><!-- end .content -->
+
+<script>
+// ============================================================
+// DATA
+// ============================================================
+const DATA = {
+  capLC: [
+    { name:'มะพร้าวอ่อน', val:99, target:90 },
+    { name:'ข้าวโพด', val:94, target:90 },
+    { name:'เผือก', val:98, target:90 },
+    { name:'ฟักทอง', val:101, target:90 },
+    { name:'ขนุน', val:104, target:90 },
+    { name:'แห้วหัว', val:88, target:90 },
+    { name:'แห้วหิน', val:102, target:90 },
+  ],
+  capHC: [
+    { name:'บรรจุถ้วย 7-11', val:58, target:90 },
+    { name:'กลุ่มรุ้น 7-11', val:109, target:90 },
+    { name:'กลุ่มลูกชุบ 7-11', val:91, target:90 },
+  ],
+  efficiency: [
+    { name:'เครื่องบรรจุ 1', val:83.45, target:90, note:'สลับสินค้า/BD' },
+    { name:'เครื่องบรรจุ 2', val:74.65, target:90, note:'สลับสินค้า/BD' },
+    { name:'เครื่องบรรจุ 3', val:0, target:90, note:'ไม่มีผลิต' },
+    { name:'เครื่องบรรจุ 4', val:85.38, target:90, note:'' },
+    { name:'เครื่องบรรจุ 5', val:98.31, target:90, note:'' },
+    { name:'เครื่องบรรจุ 6', val:91.76, target:90, note:'' },
+    { name:'ห้องรุ้น', val:95.27, target:90, note:'' },
+    { name:'ห้องลูกชุบ', val:90.58, target:90, note:'' },
+  ],
+  yield: [
+    { name:'มะพร้าวอ่อน', val:106, target:98 },
+    { name:'ข้าวโพด', val:93, target:98 },
+    { name:'เผือก', val:98, target:98 },
+    { name:'ฟักทอง', val:101, target:98 },
+    { name:'ขนุน', val:105, target:98 },
+    { name:'แห้วหัว', val:92, target:98 },
+    { name:'แห้วหิน', val:92, target:98 },
+  ],
+  ot: [
+    { name:'LC เตรียม', plan:8, actual:12 },
+    { name:'LC ต้ม', plan:14, actual:16 },
+    { name:'HC บรรจุถ้วย', plan:13, actual:16 },
+  ],
+  fg: [
+    { no:1, name:'สาคูเปียกข้าวโพด NEW (48)', fg:6227, order:10368, maketo:'Order' },
+    { no:2, name:'บัวลอยเผือก (48)', fg:8523, order:10517, maketo:'Stock' },
+    { no:3, name:'วุ้นเปิดน้ำตาลโตนด (48)', fg:10325, order:10097, maketo:'Stock' },
+    { no:4, name:'ทับหิมกรอบ (48)', fg:5564, order:10413, maketo:'20:30 น.' },
+    { no:5, name:'ข้าวโพดมะพร้าวอ่อน (48)', fg:8035, order:18596, maketo:'23:00 น.' },
+    { no:6, name:'ลูกชุบมะละกอ (120)', fg:5362, order:8950, maketo:'19:00 น.' },
+    { no:7, name:'สาคูถั่วดำ (48)', fg:1741, order:4373, maketo:'Stock' },
+    { no:8, name:'วุ้นกะทิหุลาบแก้ว (42)', fg:3703, order:4774, maketo:'Stock' },
+    { no:9, name:'สาคูลูกตาล (80)', fg:2431, order:3763, maketo:'Stock' },
+    { no:10, name:'อินทนิลน้ำกะที (48)', fg:5343, order:9995, maketo:'Stock' },
+    { no:11, name:'ลูกชุบเปิด (80)', fg:29, order:28, maketo:'จบ' },
+    { no:12, name:'วุ้นกะทิใบเตย (42)', fg:22, order:30, maketo:'จบ' },
+  ],
+  pendingRepairs: [
+    { zone:'LC', machine:'หน้าจอม้อสตรีมดับ', impact:'ไม่ทราบปริมาณน้ำเข้าหม้อ', status:'ยังไม่แก้ไข', action:'รอ MT ดำเนินการ' },
+    { zone:'LC', machine:'หน้าจอม้อสตรีมอุณหภูมิไม่ตรง 2 หม้อ', impact:'ควบคุมอุณหภูมิผิดพลาด', status:'ยังไม่แก้ไข', action:'รอ MT ดำเนินการ' },
+    { zone:'LC', machine:'เครื่องฝานข้าวโพด หน้าหมุนเบา', impact:'ประสิทธิภาพลดลง', status:'ยังไม่แก้ไข', action:'รอ MT ดำเนินการ' },
+    { zone:'LC', machine:'ท่อแก๊สรั่ว จุดเตาต้มเม็ดบัวลอย', impact:'ความเสี่ยงด้านความปลอดภัย', status:'ยังไม่แก้ไข', action:'รอ MT ด่วน' },
+    { zone:'HC', machine:'รถเข็นหม้อกะทิ ล้อเสีย', impact:'หม้อล้มได้ เสี่ยงอันตราย', status:'รอดำเนินการ', action:'รอ MT' },
+    { zone:'HC', machine:'เครื่องบรรจุ 1 บอลวาล์วรั่ว', impact:'CAP -32%', status:'รอดำเนินการ', action:'รอ MT ด่วน' },
+    { zone:'HC', machine:'เครื่องบรรจุ 2 เกลียวน้ำหนักสนิม 5 หัว', impact:'ความแม่นยำน้ำหนักลดลง', status:'ยังไม่แก้ไข', action:'รอ MT ด่วน' },
+  ],
+  repairDetails: [
+    { no:'1010426', tech:'ช่างน้อ', priority:'เปิดใบซ่อม', machine:'เตาต้มบัวลอย', area:'ห้องต้ม', symptom:'แก๊สรั่วมาก (ต้องเติมทีเดียยก)', status:'รอไลน์', result:'กระบวน', downtime:'—' },
+    { no:'2010426', tech:'ช่างน้อ', priority:'เปิดใบซ่อม', machine:'เครื่องบรรจุ 1 (สาย)', area:'ห้องปั่นเม็ด', symptom:'เครื่องรัดสาย รัดพันนิคหมัน…', status:'แก้เสร็จ', result:'กระบวน', downtime:'24' },
+    { no:'3010426', tech:'—', priority:'เปิดใบซ่อม', machine:'เครื่องจัก 3 หลุม', area:'ไม่ระบุ', symptom:'Seal ยางช้าตุ/ขาดเดิน 50%', status:'รอไลน์', result:'ไม่กระบวน', downtime:'—' },
+    { no:'4010426', tech:'—', priority:'เปิดใบซ่อม', machine:'รถเข็นห้องบรรจุ 3', area:'ห้องบรรจุ 3', symptom:'ล้อมีปัญหา', status:'รอไลน์', result:'ไม่กระบวน', downtime:'—' },
+    { no:'5010426', tech:'ช่างน้อ', priority:'เปิดใบซ่อม', machine:'แอร์ห้องตัดแห้วหัว', area:'อาคาร R1 ชั้น 2', symptom:'แอร์และผลิตตัมทั้งหมด ห้องร้อนมาก', status:'ระบบสลับมาปกติ', result:'กระบวน', downtime:'3' },
+    { no:'6010426', tech:'ช่างน้อ', priority:'เปิดใบซ่อม', machine:'เครื่องบรรจุสาคูรุ้ว', area:'ห้องบรรจุ', symptom:'ชุดตัวบรรจุสาคูรั่ว', status:'ติดตามผล', result:'ไม่กระบวน', downtime:'—' },
+    { no:'7010426', tech:'—', priority:'เปิดใบซ่อม', machine:'เครื่องบรรจุ 2', area:'ห้องบรรจุ', symptom:'เกลียวปรับน้ำหนักกะทีเป็นสนิม ทั้ง 5 หัว', status:'รอไลน์', result:'ไม่กระบวน', downtime:'—' },
+    { no:'8010426', tech:'ช่างสาย ช่างป้อย', priority:'เปิดใบซ่อม', machine:'หม้อสตรีมกะทิอินนิค', area:'โซนต้มกะที', symptom:'หน้าจอวัดดับ/บาง เลยบาท', status:'แก้เสร็จ', result:'กระบวน', downtime:'139' },
+    { no:'9010426', tech:'ช่างสาย', priority:'เปิดใบซ่อม', machine:'บ่อ 1 (ระบบควาคิม/น้ำ)', area:'บ่อหล่อเย็น', symptom:'อุณหภูมิสูงกว่ามาตรฐาน (11-12C)', status:'ตรวจสอบ', result:'ไม่กระบวน', downtime:'—' },
+  ],
+  dailyProd: [
+    { day:1, total:76860, rev:1014376 }, { day:2, total:76860, rev:1014376 },
+    { day:3, total:76860, rev:1014376 }, { day:4, total:76860, rev:1014376 },
+    { day:5, total:76860, rev:1014376 }, { day:6, total:76860, rev:1014376 },
+    { day:7, total:78324, rev:1033697 }, { day:8, total:80520, rev:1062679 },
+    { day:9, total:91500, rev:1207590 }, { day:10, total:92964, rev:1226911 },
+    { day:11, total:91500, rev:1207590 }, { day:12, total:95160, rev:1255894 },
+    { day:13, total:95160, rev:1255894 }, { day:14, total:95160, rev:1255894 },
+    { day:15, total:84180, rev:1110983 }, { day:16, total:84180, rev:1110983 },
+    { day:17, total:84180, rev:1110983 }, { day:18, total:76860, rev:1014376 },
+    { day:19, total:76860, rev:1014376 }, { day:20, total:78126, rev:1025737 },
+    { day:21, total:79835, rev:1052928 }, { day:22, total:77482, rev:1012331 },
+    { day:23, total:74375, rev:975443 }, { day:24, total:68053, rev:894047 },
+    { day:25, total:65238, rev:851235 }, { day:26, total:64333, rev:839209 },
+    { day:27, total:67165, rev:873244 }, { day:28, total:73928, rev:961511 },
+    { day:29, total:68742, rev:891395 }, { day:30, total:71017, rev:928965 },
+  ],
+  prodTable: [
+    { zone:'LC', cat:'%CAP', item:'มะพร้าวอ่อน', target:'90%', actual:'99%', diff:'+9%', status:'green', note:'' },
+    { zone:'LC', cat:'%CAP', item:'ข้าวโพด', target:'90%', actual:'94%', diff:'+4%', status:'green', note:'' },
+    { zone:'LC', cat:'%CAP', item:'เผือก', target:'90%', actual:'98%', diff:'+8%', status:'green', note:'' },
+    { zone:'LC', cat:'%CAP', item:'ฟักทอง', target:'90%', actual:'101%', diff:'+11%', status:'green', note:'' },
+    { zone:'LC', cat:'%CAP', item:'ขนุน', target:'90%', actual:'104%', diff:'+14%', status:'green', note:'' },
+    { zone:'LC', cat:'%CAP', item:'แห้วหัว', target:'90%', actual:'88%', diff:'-2%', status:'amber', note:'คัดของเสียออกเยอะ' },
+    { zone:'LC', cat:'%CAP', item:'แห้วหิน', target:'90%', actual:'102%', diff:'+12%', status:'green', note:'' },
+    { zone:'HC', cat:'%CAP', item:'บรรจุถ้วย 7-11', target:'>90%', actual:'58%', diff:'-32%', status:'red', note:'สาคูเปียกใช้ฟิล์ม 5 หัวติด / CAP เครื่อง' },
+    { zone:'HC', cat:'%CAP', item:'กลุ่มรุ้น 7-11', target:'>90%', actual:'109%', diff:'+19%', status:'green', note:'' },
+    { zone:'HC', cat:'%CAP', item:'กลุ่มลูกชุบ 7-11', target:'>90%', actual:'91%', diff:'+1%', status:'green', note:'' },
+    { zone:'HC', cat:'%Eff', item:'เครื่องบรรจุ 1', target:'90%', actual:'83.45%', diff:'-6.55%', status:'red', note:'สลับเดิน 2 สินค้า / มี BD' },
+    { zone:'HC', cat:'%Eff', item:'เครื่องบรรจุ 2', target:'90%', actual:'74.65%', diff:'-15.35%', status:'red', note:'สลับเดิน 2 สินค้า / มี BD' },
+    { zone:'HC', cat:'%Eff', item:'เครื่องบรรจุ 3', target:'90%', actual:'0%', diff:'—', status:'red', note:'ไม่มีผลิต' },
+    { zone:'HC', cat:'%Eff', item:'เครื่องบรรจุ 4', target:'90%', actual:'85.38%', diff:'-4.62%', status:'amber', note:'' },
+    { zone:'HC', cat:'%Eff', item:'เครื่องบรรจุ 5', target:'90%', actual:'98.31%', diff:'+8.31%', status:'green', note:'' },
+    { zone:'HC', cat:'%Eff', item:'เครื่องบรรจุ 6', target:'90%', actual:'91.76%', diff:'+1.76%', status:'green', note:'' },
+    { zone:'LC', cat:'%Yield', item:'มะพร้าวอ่อน', target:'98%', actual:'106%', diff:'+8%', status:'green', note:'' },
+    { zone:'LC', cat:'%Yield', item:'ข้าวโพด', target:'98%', actual:'93%', diff:'-5%', status:'amber', note:'ควบคุมการเตรียมวัตถุดิบ' },
+    { zone:'LC', cat:'%Yield', item:'เผือก', target:'98%', actual:'98%', diff:'0%', status:'amber', note:'' },
+    { zone:'LC', cat:'%Yield', item:'ฟักทอง', target:'98%', actual:'101%', diff:'+3%', status:'green', note:'' },
+    { zone:'LC', cat:'%Yield', item:'ขนุน', target:'98%', actual:'105%', diff:'+7%', status:'green', note:'' },
+    { zone:'LC', cat:'%Yield', item:'แห้วหัว', target:'98%', actual:'92%', diff:'-6%', status:'red', note:'จุดตัดเยอะ/คัดออกเยอะ' },
+    { zone:'LC', cat:'%Yield', item:'แห้วหิน', target:'98%', actual:'92%', diff:'-6%', status:'red', note:'จุดตัดเยอะ/คัดออกเยอะ' },
+    { zone:'HC', cat:'%Yield', item:'บรรจุถ้วย 7-11', target:'98%', actual:'109%', diff:'+10.56%', status:'green', note:'' },
+    { zone:'HC', cat:'%Yield', item:'กลุ่มรุ้น 7-11', target:'98%', actual:'98%', diff:'-0.46%', status:'amber', note:'' },
+    { zone:'HC', cat:'%Yield', item:'กลุ่มลูกชุบ 7-11', target:'98%', actual:'92%', diff:'-6.03%', status:'red', note:'มี WIP บรรจุไม่ครบ / balance WIP' },
+  ],
+  ghps: [
+    { no:1, date:'1 เม.ย. 69', topic:'ประเด็น Consults', dept:'QA, ทีมโรงงาน', status:'done', sLabel:'เสร็จแล้ว' },
+    { no:2, date:'10 เม.ย. 69', topic:'On-site Audit + คำแนะนำการปฏิบัติงาน', dept:'ผลิต, Store, MT, QA, QC', status:'urgent', sLabel:'ด่วน 7 วัน' },
+    { no:3, date:'24 เม.ย. 69', topic:'HACCP Plan + Shelf Life Management', dept:'RD, QA', status:'plan', sLabel:'วางแผน' },
+    { no:4, date:'28 เม.ย. 69', topic:'AM/PM/MT ให้สอดคล้องกับมาตรฐาน GHPs', dept:'QA, Maintenance', status:'plan', sLabel:'วางแผน' },
+    { no:5, date:'13 พ.ค. 69', topic:'ระบบ Cold Chain (Cooling, ห้องเย็น, ขนส่ง)', dept:'ผลิต, Store, ขนส่ง', status:'plan', sLabel:'วางแผน' },
+    { no:6, date:'27 พ.ค. 69', topic:'Supplier Audit วัตถุดิบสด + เอกสาร', dept:'จัดซื้อ, QC', status:'plan', sLabel:'วางแผน' },
+    { no:7, date:'10 มิ.ย. 69', topic:'อบรม GHPs/HACCP ประจำปี (ยื่นกรมพัฒนาฝีมือแรงงาน)', dept:'HR, ทีมโรงงาน', status:'plan', sLabel:'วางแผน' },
+    { no:8, date:'24 มิ.ย. 69', topic:'สรุปผลการดำเนินงาน + Follow-up', dept:'ทุกหน่วยงาน', status:'plan', sLabel:'วางแผน' },
+  ],
+  actions: [
+    { no:1, dept:'MT', action:'ประชุมรายละเอียด BD เครื่องจักร LC+HC ครบทุกเครื่อง', owner:'คุณพิเชษฐ์', due:'ก่อน 7/4', urgent:true },
+    { no:2, dept:'MT', action:'เร่งแผน PM 2% → ≥50% — จัดตารางและ Resource', owner:'คุณพิเชษฐ์', due:'ภายใน 1 สัปดาห์', urgent:true },
+    { no:3, dept:'MT+PD', action:'ซ่อมเครื่องบรรจุ 1 (บอลวาล์วรั่ว) + เครื่องบรรจุ 2 (เกลียวสนิม 5 หัว) — ส่งผล CAP -32%', owner:'MT + PD', due:'ด่วนสุด', urgent:true },
+    { no:4, dept:'MT+QA', action:'PM ระบบห้องเย็น 3 จุด — ป้องกันอุณหภูมิสูงซ้ำต่อเนื่อง', owner:'MT + QA', due:'ด่วนสุด', urgent:true },
+    { no:5, dept:'QA', action:'ส่งรายงาน QA ที่สมบูรณ์ (ข้อ 3 + ข้อ 5.1) ตามที่ อ.วิทย์ ขอ', owner:'คุณสุภาวดี', due:'วันนี้ 3/4', urgent:true },
+    { no:6, dept:'GHPs', action:'เตรียมทีมรับ On-site Audit 10 เม.ย. — ผลิต/Store/MT/QA/QC', owner:'ครูติ๊ก + ทีม', due:'ก่อน 10/4', urgent:true },
+    { no:7, dept:'HR', action:'ยื่นรายชื่อผู้เข้าอบรม GHPs/HACCP ให้กรมพัฒนาฝีมือแรงงาน ล่วงหน้า 45 วัน', owner:'HR', due:'ด่วน', urgent:true },
+    { no:8, dept:'PD', action:'วิเคราะห์กำลังคน LC Zone — หาสาเหตุ OT เกิน +4 ชม./วัน', owner:'PD + HR', due:'ก่อน 7/4', urgent:false },
+    { no:9, dept:'RD', action:'สั่งซื้อถาดทดสอบ 50 ใบ + นัด MT ทดสอบเครื่องรุ่นถาด 3 หลุม', owner:'RD + จัดซื้อ', due:'ก่อน 10/4', urgent:false },
+    { no:10, dept:'Daily', action:'MT, QC, Costing AC, บัญชี AC, MKT — เร่งส่ง Daily Report ให้ครบ/ถูกต้อง', owner:'ผู้บริหารแต่ละฝ่าย', due:'ทันที', urgent:false },
+  ]
+};
+
+const COLORS = { red:'#c0392b', amber:'#d68910', green:'#1e8449', blue:'#1a5276', navy:'#1a2744' };
+const CHART_COLORS = ['#4C72B0','#DD8452','#55A868','#C44E52','#8172B3','#937860','#DA8BC3','#8C8C8C','#CCB974','#64B5CD'];
+
+function fmt(n) { return n.toLocaleString('th-TH'); }
+function colorByVal(v, target) { return v >= target ? COLORS.green : (v >= target * 0.9 ? COLORS.amber : COLORS.red); }
+
+// ============================================================
+// TABS
+// ============================================================
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('p-' + id).classList.add('active');
+  event.target.classList.add('active');
+}
+
+// ============================================================
+// CHARTS
+// ============================================================
+function mkBar(id, labels, datasets, opts={}) {
+  const ctx = document.getElementById(id);
+  if (!ctx) return;
+  return new Chart(ctx, {
+    type: 'bar',
+    data: { labels, datasets },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      indexAxis: opts.horizontal ? 'y' : 'x',
+      plugins: {
+        legend: { display: datasets.length > 1, position:'top', labels:{boxWidth:12,padding:12,font:{size:11}} },
+        tooltip: { callbacks: { label: c => ` ${c.dataset.label||''}: ${c.parsed[opts.horizontal?'x':'y'].toFixed(opts.pct?2:0)}${opts.pct?'%':''}` } }
+      },
+      scales: {
+        x: { grid:{display:opts.horizontal}, beginAtZero:true,
+          ticks: { font:{size:10}, callback: v => opts.pct ? v+'%' : v.toLocaleString() }
+        },
+        y: { grid:{display:!opts.horizontal}, beginAtZero:!opts.horizontal,
+          ticks: { font:{size:10}, callback: v => opts.pct && !opts.horizontal ? v+'%' : v.toLocaleString() }
+        }
+      }
+    }
+  });
+}
+
+function mkDoughnut(id, labels, data) {
+  const ctx = document.getElementById(id);
+  if (!ctx) return;
+  return new Chart(ctx, {
+    type:'doughnut',
+    data: { labels, datasets:[{ data, backgroundColor:CHART_COLORS, borderColor:'#fff', borderWidth:2 }] },
+    options: {
+      responsive:true, maintainAspectRatio:false, cutout:'60%',
+      plugins: {
+        legend: { position:'right', labels:{boxWidth:12,padding:10,font:{size:11}} },
+        tooltip: { callbacks: { label: c => ` ${c.label}: ${c.parsed} (${((c.parsed/c.dataset.data.reduce((a,b)=>a+b,0))*100).toFixed(1)}%)` } }
+      }
+    }
+  });
+}
+
+// ============================================================
+// RENDER OVERVIEW CHARTS
+// ============================================================
+function renderOverviewCharts() {
+  // Cap overview — combined LC + HC
+  const allCap = [...DATA.capLC, ...DATA.capHC];
+  mkBar('cap-overview-chart',
+    allCap.map(d => d.name),
+    [{
+      label: '%CAP', data: allCap.map(d => d.val),
+      backgroundColor: allCap.map(d => colorByVal(d.val, 90) + 'CC'),
+      borderColor: allCap.map(d => colorByVal(d.val, 90)),
+      borderWidth:1, borderRadius:4
+    }],
+    { pct:true }
+  );
+
+  // FG Overview (top 8 by deficit)
+  const fgSorted = [...DATA.fg].sort((a,b) => (a.fg - a.order) - (b.fg - b.order)).slice(0,8);
+  mkBar('fg-overview-chart',
+    fgSorted.map(d => d.name.length > 16 ? d.name.substring(0,14)+'…' : d.name),
+    [
+      { label:'FG คงเหลือ', data:fgSorted.map(d=>d.fg), backgroundColor:'#4C72B0CC', borderColor:'#4C72B0', borderWidth:1, borderRadius:4 },
+      { label:'ยอดสั่ง CDC', data:fgSorted.map(d=>d.order), backgroundColor:'#DD8452CC', borderColor:'#DD8452', borderWidth:1, borderRadius:4 }
+    ],
+    { horizontal:false }
+  );
+
+  // Efficiency overview
+  mkBar('eff-overview-chart',
+    DATA.efficiency.map(d => d.name),
+    [{
+      label: '%Efficiency', data: DATA.efficiency.map(d => d.val),
+      backgroundColor: DATA.efficiency.map(d => colorByVal(d.val, 90) + 'CC'),
+      borderColor: DATA.efficiency.map(d => colorByVal(d.val, 90)),
+      borderWidth:1, borderRadius:4
+    }],
+    { pct:true }
+  );
+
+  // Daily production
+  const ctx = document.getElementById('daily-prod-chart');
+  if (ctx) {
+    new Chart(ctx, {
+      type:'line',
+      data: {
+        labels: DATA.dailyProd.map(d => d.day),
+        datasets:[{
+          label:'ถ้วย/วัน', data: DATA.dailyProd.map(d => d.total),
+          borderColor:'#4C72B0', backgroundColor:'#4C72B020', borderWidth:2,
+          fill:true, tension:.3, pointRadius:2, pointHoverRadius:5
+        }]
+      },
+      options:{
+        responsive:true, maintainAspectRatio:false,
+        plugins:{ legend:{display:false}, tooltip:{callbacks:{label:c=>` ${fmt(c.parsed.y)} ถ้วย`}} },
+        scales:{
+          x:{ grid:{display:false}, ticks:{font:{size:9}} },
+          y:{ beginAtZero:false, ticks:{font:{size:9}, callback:v=>v>=1000?v/1000+'K':v} }
+        }
+      }
+    });
+  }
+}
+
+// ============================================================
+// RENDER PRODUCTION CHARTS
+// ============================================================
+function renderProductionCharts() {
+  // CAP LC
+  mkBar('cap-lc-chart', DATA.capLC.map(d=>d.name),
+    [{ label:'%CAP', data:DATA.capLC.map(d=>d.val),
+       backgroundColor:DATA.capLC.map(d=>colorByVal(d.val,90)+'CC'),
+       borderColor:DATA.capLC.map(d=>colorByVal(d.val,90)), borderWidth:1, borderRadius:4 }],
+    { pct:true }
+  );
+  // CAP HC
+  mkBar('cap-hc-chart', DATA.capHC.map(d=>d.name),
+    [{ label:'%CAP', data:DATA.capHC.map(d=>d.val),
+       backgroundColor:DATA.capHC.map(d=>colorByVal(d.val,90)+'CC'),
+       borderColor:DATA.capHC.map(d=>colorByVal(d.val,90)), borderWidth:1, borderRadius:4 }],
+    { pct:true }
+  );
+  // Yield
+  mkBar('yield-chart', DATA.yield.map(d=>d.name),
+    [{ label:'%Yield', data:DATA.yield.map(d=>d.val),
+       backgroundColor:DATA.yield.map(d=>colorByVal(d.val,98)+'CC'),
+       borderColor:DATA.yield.map(d=>colorByVal(d.val,98)), borderWidth:1, borderRadius:4 }],
+    { pct:true }
+  );
+  // OT
+  mkBar('ot-chart', DATA.ot.map(d=>d.name),
+    [
+      { label:'แผน (ชม.)', data:DATA.ot.map(d=>d.plan), backgroundColor:'#4C72B0CC', borderColor:'#4C72B0', borderWidth:1, borderRadius:4 },
+      { label:'จริง (ชม.)', data:DATA.ot.map(d=>d.actual), backgroundColor:'#C44E52CC', borderColor:'#C44E52', borderWidth:1, borderRadius:4 }
+    ],
+    {}
+  );
+  // Prod table
+  const tbody = document.getElementById('prod-tbody');
+  tbody.innerHTML = DATA.prodTable.map(r => `<tr>
+    <td>${r.zone}</td><td>${r.cat}</td><td>${r.item}</td>
+    <td>${r.target}</td>
+    <td style="font-weight:700;color:${r.status==='green'?COLORS.green:r.status==='red'?COLORS.red:COLORS.amber}">${r.actual}</td>
+    <td style="font-weight:700;color:${r.diff.startsWith('-')?COLORS.red:r.diff.startsWith('+')?COLORS.green:COLORS.amber}">${r.diff}</td>
+    <td><span class="pill ${r.status}">${r.status==='green'?'ผ่าน':r.status==='red'?'ต่ำกว่าเป้า':'ระวัง'}</span></td>
+    <td style="color:var(--text2);font-size:11px">${r.note}</td>
+  </tr>`).join('');
+}
+
+// ============================================================
+// RENDER MAINTENANCE
+// ============================================================
+function renderMaintenance() {
+  // Doughnut: repair status
+  mkDoughnut('repair-doughnut',
+    ['ยังไม่แก้ไข','รอดำเนินการ','แก้เสร็จแล้ว'],
+    [5, 2, 2]
+  );
+  // Downtime bar
+  mkBar('downtime-chart',
+    DATA.repairDetails.map(d => d.no),
+    [{ label:'Downtime (นาที)', data: DATA.repairDetails.map(d => parseInt(d.downtime)||0),
+       backgroundColor:'#C44E52CC', borderColor:'#C44E52', borderWidth:1, borderRadius:4 }],
+    {}
+  );
+  // Pending repairs table
+  const pc = document.getElementById('pending-count');
+  if (pc) pc.textContent = `(${DATA.pendingRepairs.length} รายการ)`;
+  const ptbody = document.getElementById('pending-tbody');
+  ptbody.innerHTML = DATA.pendingRepairs.map(r => `<tr>
+    <td><span class="pill ${r.zone==='LC'?'blue':'amber'}">${r.zone}</span></td>
+    <td><strong>${r.machine}</strong></td>
+    <td style="color:var(--red);font-size:12px">${r.impact}</td>
+    <td><span class="pill ${r.status==='ยังไม่แก้ไข'?'red':'amber'}">${r.status}</span></td>
+    <td style="color:var(--text2);font-size:12px">${r.action}</td>
+  </tr>`).join('');
+  // Repair details
+  const rtbody = document.getElementById('repair-tbody');
+  rtbody.innerHTML = DATA.repairDetails.map(r => `<tr>
+    <td>${r.no}</td><td>${r.machine}</td><td>${r.area}</td>
+    <td style="max-width:200px;font-size:12px">${r.symptom}</td>
+    <td><span class="pill ${r.status.includes('เสร็จ')?'green':r.status.includes('ตรวจ')||r.status.includes('สลับ')?'amber':'red'}">${r.status}</span></td>
+    <td style="font-weight:700;color:${parseInt(r.downtime)>0?COLORS.red:COLORS.amber};text-align:center">${r.downtime}</td>
+  </tr>`).join('');
+}
+
+// ============================================================
+// RENDER FG STOCK
+// ============================================================
+function renderFGStock() {
+  const ctx = document.getElementById('fg-bar-chart');
+  if (ctx) {
+    const sorted = [...DATA.fg].sort((a,b)=>(a.fg-a.order)-(b.fg-b.order));
+    new Chart(ctx, {
+      type:'bar',
+      data: {
+        labels: sorted.map(d => d.name.length>18?d.name.substring(0,16)+'…':d.name),
+        datasets:[
+          { label:'FG คงเหลือ', data:sorted.map(d=>d.fg), backgroundColor:'#4C72B0CC', borderColor:'#4C72B0', borderWidth:1, borderRadius:4 },
+          { label:'ยอดสั่ง CDC', data:sorted.map(d=>d.order), backgroundColor:'#DD8452CC', borderColor:'#DD8452', borderWidth:1, borderRadius:4 }
+        ]
+      },
+      options:{
+        responsive:true, maintainAspectRatio:false,
+        plugins:{ legend:{position:'top',labels:{boxWidth:12,font:{size:11}}}, tooltip:{callbacks:{label:c=>` ${c.dataset.label}: ${fmt(c.parsed.y)} ถ้วย`}} },
+        scales:{ x:{grid:{display:false},ticks:{font:{size:10}}}, y:{beginAtZero:true,ticks:{font:{size:10},callback:v=>v>=1000?v/1000+'K':v}} }
+      }
+    });
+  }
+  const tbody = document.getElementById('fg-tbody');
+  tbody.innerHTML = DATA.fg.map(r => {
+    const diff = r.fg - r.order;
+    const pct = Math.min(100, Math.round((r.fg / r.order) * 100));
+    const isShort = diff < 0;
+    return `<tr>
+      <td>${r.no}</td>
+      <td><strong>${r.name}</strong></td>
+      <td style="text-align:right">${fmt(r.fg)}</td>
+      <td style="text-align:right">${fmt(r.order)}</td>
+      <td style="text-align:right;font-weight:700;color:${isShort?COLORS.red:COLORS.green}">${isShort?'('+fmt(-diff)+')':'+'+fmt(diff)}</td>
+      <td style="min-width:100px">
+        <div class="prog-wrap">
+          <div class="prog-bar"><div class="prog-fill ${isShort?'red':'green'}" style="width:${pct}%"></div></div>
+          <span class="prog-label" style="color:${isShort?COLORS.red:COLORS.green}">${pct}%</span>
+        </div>
+      </td>
+      <td><span class="pill ${r.maketo.includes('น.')?'red':r.maketo==='จบ'?'green':'blue'}">${r.maketo}</span></td>
+      <td><span class="pill ${isShort?'red':'green'}">${isShort?'ขาด':'พอ'}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+// ============================================================
+// RENDER QUALITY
+// ============================================================
+function renderQuality() {
+  const coldDiv = document.getElementById('cold-chains');
+  if (coldDiv) coldDiv.innerHTML = `
+    <div style="font-size:12.5px;color:var(--text2);line-height:2;">
+      🔴 แจ้ง MT ซ่อม/PM ระบบทำความเย็นทั้ง 3 จุด<br>
+      🔴 ติดตามอุณหภูมิรายวันและรายงานทุกวัน<br>
+      🟡 ออกรายงานอุณหภูมิส่ง MT + ผู้บริหารประจำวัน<br>
+      🟡 บำรุงรักษาเชิงป้องกัน (PM) ก่อน Downtime ซ้ำ
+    </div>`;
+  const cList = document.getElementById('complaints-list');
+  if (cList) cList.innerHTML = `
+    <div style="background:var(--red-bg);border:1px solid #e74c3c;border-radius:8px;padding:12px;margin-bottom:10px;">
+      <div style="font-weight:700;color:var(--red);font-size:12.5px;">เคสที่ 1: เส้นผมในสินค้า</div>
+      <div style="font-size:12px;color:var(--text2);margin-top:4px;">สินค้ากลุ่มสาคู/แก้วปลาน้ำหอม · ลูกค้าร้องเรียนทางออนไลน์ (บาทแนว/สนิม)</div>
+      <div style="font-size:12px;margin-top:6px;"><strong>Action:</strong> แจ้งพนักงานสวมหมวก 100% + QC เข้มตรวจสายการผลิต + ตรวจสอบแต่ละรอบ</div>
+    </div>
+    <div style="background:var(--red-bg);border:1px solid #e74c3c;border-radius:8px;padding:12px;">
+      <div style="font-weight:700;color:var(--red);font-size:12.5px;">เคสที่ 2: สิ่งแปลกปลอมติดใบ</div>
+      <div style="font-size:12px;color:var(--text2);margin-top:4px;">สินค้ากลุ่มแก้วปลาสาคูน้ำหอม · พบปัญหาในการผลิตไลน์</div>
+      <div style="font-size:12px;margin-top:6px;"><strong>Action:</strong> QC ร่วมตรวจสายการผลิต + ล้างทำความสะอาดแก้วให้สะอาดก่อนใส่ใบ + QC เข้มตรวจสอบ</div>
+    </div>`;
+}
+
+// ============================================================
+// RENDER GHPs
+// ============================================================
+function renderGHPs() {
+  const tbody = document.getElementById('ghps-tbody');
+  tbody.innerHTML = DATA.ghps.map(r => `<tr style="background:${r.status==='urgent'?'#FDEDEC':r.status==='done'?'#EAFAF1':''}">
+    <td style="text-align:center;font-weight:700">${r.no}</td>
+    <td>${r.date}</td>
+    <td>${r.topic}</td>
+    <td style="color:var(--text2);font-size:12px">${r.dept}</td>
+    <td><span class="pill ${r.status==='done'?'green':r.status==='urgent'?'red':'blue'}">${r.sLabel}</span></td>
+  </tr>`).join('');
+  const tl = document.getElementById('ghps-timeline');
+  tl.innerHTML = DATA.ghps.map(r => `<li class="tl-item">
+    <div class="tl-dot ${r.status}"></div>
+    <div class="tl-body">
+      <div class="tl-date">${r.date}</div>
+      <div class="tl-title">${r.topic}</div>
+      <div class="tl-dept">${r.dept}</div>
+    </div>
+  </li>`).join('');
+}
+
+// ============================================================
+// RENDER ACTIONS
+// ============================================================
+function renderActions() {
+  const urgentList = document.getElementById('actions-urgent');
+  const normalList = document.getElementById('actions-normal');
+  const tbody = document.getElementById('actions-tbody');
+
+  urgentList.innerHTML = DATA.actions.filter(a=>a.urgent).map(a => `<li class="action-item">
+    <div class="ai-no urgent">${a.no}</div>
+    <div class="ai-body">
+      <div class="ai-title">${a.action}</div>
+      <div class="ai-meta">
+        <span class="ai-dept">${a.dept}</span>
+        <span class="ai-owner">👤 ${a.owner}</span>
+        <span class="ai-due urgent">📅 ${a.due}</span>
+      </div>
+    </div>
+  </li>`).join('');
+
+  normalList.innerHTML = DATA.actions.filter(a=>!a.urgent).map(a => `<li class="action-item">
+    <div class="ai-no">${a.no}</div>
+    <div class="ai-body">
+      <div class="ai-title">${a.action}</div>
+      <div class="ai-meta">
+        <span class="ai-dept">${a.dept}</span>
+        <span class="ai-owner">👤 ${a.owner}</span>
+        <span class="ai-due normal">📅 ${a.due}</span>
+      </div>
+    </div>
+  </li>`).join('');
+
+  tbody.innerHTML = DATA.actions.map(a => `<tr>
+    <td style="text-align:center">${a.no}</td>
+    <td><span class="pill ${a.urgent?'red':'blue'}">${a.dept}</span></td>
+    <td style="font-size:12.5px">${a.action}</td>
+    <td style="color:var(--text2)">${a.owner}</td>
+    <td style="font-weight:700;color:${a.urgent?COLORS.red:COLORS.blue}">${a.due}</td>
+    <td><span class="pill ${a.urgent?'red':'amber'}">${a.urgent?'ด่วนสุด':'ภายใน 1 สัปดาห์'}</span></td>
+  </tr>`).join('');
+}
+
+// ============================================================
+// INIT
+// ============================================================
+renderOverviewCharts();
+renderProductionCharts();
+renderMaintenance();
+renderFGStock();
+renderQuality();
+renderGHPs();
+renderActions();
+</script>
+</body>
+</html>
